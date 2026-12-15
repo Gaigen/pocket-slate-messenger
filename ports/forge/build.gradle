@@ -23,7 +23,7 @@ def addonJar = { property, name, revision ->
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'
-    compileOnly files(addonJar('phoneJar', 'pocket-slate', '0.1.0-chromium.35'),
+    compileOnly files(addonJar('phoneJar', 'pocket-slate', '0.1.0-chromium.36'),
             addonJar('inlayJar', 'inlay-web', '0.1.0-probe.24'))
 }
 processResources {

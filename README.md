@@ -13,7 +13,7 @@ Use the same Minecraft version, mod loader, and Messenger version on the client 
 | Minecraft | Loader | Java | Loader requirements |
 |---|---|---|---|
 | 1.20.1 | Fabric | 17 | Fabric Loader 0.16.14+, Fabric API 0.92.2+ for 1.20.1 |
-| 1.20.1 | Forge | 17 | Forge 47.4.0+ |
+| 1.20.1 | Forge | 17 | Forge 47.4.0+, Pocket Slate 0.1.0-chromium.36+ |
 | 1.21.1 | Fabric | 21 | Fabric Loader 0.16.14+, Fabric API 0.116.12+ for 1.21.1 |
 | 1.21.1 | NeoForge | 21 | NeoForge 21.1.215+ |
 
@@ -58,7 +58,7 @@ Use JDK 17 and Gradle 8.8 for 1.20.1. Use JDK 21 and the included wrapper for 1.
 
 ## Установка
 
-На клиенте и сервере нужны одна версия Minecraft и Messenger, один загрузчик и Pocket Slate 0.1.0-chromium.35 или новее. Для 1.20.1 подходят Fabric и Forge с Java 17. Для 1.21.1 подходят Fabric и NeoForge с Java 21. Минимальные версии загрузчиков и Fabric API указаны в [таблице установки](#installation). Перед обновлением сервера сохраните копию мира.
+На клиенте и сервере нужны одна версия Minecraft и Messenger, один загрузчик и Pocket Slate 0.1.0-chromium.35 или новее. Сборка для Forge 1.20.1 требует Pocket Slate 0.1.0-chromium.36 или новее. Для 1.20.1 подходят Fabric и Forge с Java 17. Для 1.21.1 подходят Fabric и NeoForge с Java 21. Минимальные версии загрузчиков и Fabric API указаны в [таблице установки](#installation). Перед обновлением сервера сохраните копию мира.
 
 Установите Inlay Web с Chromium у обоих игроков для полного интерфейса, фотографий и звонков. На выделенном сервере достаточно обязательных модов из предыдущего абзаца. Если Chromium недоступен, аддон открывает упрощённый интерфейс Minecraft с текстовыми сообщениями.
 
