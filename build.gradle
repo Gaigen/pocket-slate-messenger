@@ -57,7 +57,7 @@ def releaseSources = tasks.register('releaseSources', Zip) {
     into('platforms') { from('platforms') }
     into('ports') {
         from('ports') {
-            exclude '**/build/**', '**/.gradle/**', '**/run/**', '**/runs/**'
+            include '*/build.gradle', '*/settings.gradle', '*/src/**'
         }
     }
     into('gradle') { from('gradle') }

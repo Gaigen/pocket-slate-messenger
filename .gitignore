@@ -1,5 +1,6 @@
 /run/
 **/runs/
+/ports/*/logs/
 **/.gradle/
 **/build/
 /local.properties
