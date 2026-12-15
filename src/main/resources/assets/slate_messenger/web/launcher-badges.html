@@ -1,0 +1,132 @@
+<style>
+  #phone-home-lab .phl-app[data-open="addon:slate_messenger:phone"] .phl-icon {
+    background: #bacdad;
+    color: #293d2d;
+  }
+  #phone-home-lab .phl-app[data-open="addon:slate_messenger:messages"] .phl-icon {
+    background: #c3d6e5;
+    color: #2a4054;
+  }
+  #phone-home-lab .slate-messenger-glyph {
+    display: block;
+    width: 19px;
+    height: 19px;
+    background: currentColor;
+    mask: var(--slate-messenger-icon) center / contain no-repeat;
+  }
+  #phone-home-lab[data-orientation="landscape"] .slate-messenger-glyph { width: 15px; height: 15px; }
+  #phone-home-lab .phl-dock-frame .slate-messenger-glyph { width: 16px; height: 16px; }
+  #phone-home-lab .slate-messenger-badged { position: relative; }
+  #phone-home-lab .slate-messenger-badge {
+    position: absolute;
+    top: -4px;
+    right: -5px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 13px;
+    height: 13px;
+    padding: 0 3px;
+    border-radius: 12px;
+    background: #c43d49;
+    box-shadow: 0 0 0 1px #242e28;
+    color: #fff;
+    font: 700 9px/1 "Segoe UI", "Arial", sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    text-shadow: none;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+</style>
+<script>
+(() => {
+  const launcher = document.querySelector('#phone-home-lab');
+  if (!launcher) return;
+
+  const appKeys = {
+    'addon:slate_messenger:phone': 'phone',
+    'addon:slate_messenger:messages': 'messages'
+  };
+  const art = {
+    phone: 'data:image/png;base64,__SLATE_PHONE_ART__',
+    messages: 'data:image/png;base64,__SLATE_MESSAGES_ART__'
+  };
+  const tiles = Object.keys(appKeys).map(key => '.phl-app[data-open="' + key + '"]').join(',');
+  const badgeClass = 'slate-messenger-badge';
+  let counts = {};
+  let pending = false;
+
+  function paint() {
+    for (const tile of launcher.querySelectorAll(tiles)) {
+      const icon = tile.querySelector(':scope > .phl-icon');
+      if (!icon) continue;
+      const app = appKeys[tile.dataset.open];
+      const image = icon.querySelector('.phl-addon-icon');
+      if (image) {
+        const glyph = document.createElement('span');
+        glyph.className = 'slate-messenger-glyph';
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.style.setProperty('--slate-messenger-icon', 'url("' + art[app] + '")');
+        image.replaceWith(glyph);
+      }
+      const count = counts[app];
+      const number = Number.isSafeInteger(count) && count > 0 ? count : 0;
+      let badge = icon.querySelector(':scope > .' + badgeClass);
+      if (number) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = badgeClass;
+          badge.setAttribute('aria-hidden', 'true');
+          tile.dataset.slateBadgeLabel = tile.getAttribute('aria-label') || '';
+          icon.classList.add('slate-messenger-badged');
+          icon.append(badge);
+        }
+        const label = number > 99 ? '99+' : String(number);
+        if (badge.textContent !== label) badge.textContent = label;
+        const spoken = tile.dataset.slateBadgeLabel + ' (' + number + ')';
+        if (tile.getAttribute('aria-label') !== spoken) tile.setAttribute('aria-label', spoken);
+      } else if (badge) {
+        badge.remove();
+        icon.classList.remove('slate-messenger-badged');
+        tile.setAttribute('aria-label', tile.dataset.slateBadgeLabel || '');
+        delete tile.dataset.slateBadgeLabel;
+      }
+    }
+  }
+
+  function refresh() {
+    const query = window.inlayQuery ?? window.retroConsoleQuery;
+    if (pending || typeof query !== 'function'
+        || !Array.from(launcher.querySelectorAll(tiles)).some(tile => tile.getClientRects().length)) return;
+    pending = true;
+    const timeout = setTimeout(() => { pending = false; }, 2500);
+    const done = () => {
+      clearTimeout(timeout);
+      pending = false;
+    };
+    query.call(window, {
+      request: '{"action":"slate_messenger.badges"}',
+      persistent: false,
+      onSuccess(result) {
+        done();
+        try { counts = JSON.parse(result) ?? {}; } catch { return; }
+        paint();
+      },
+      onFailure: done
+    });
+  }
+
+  new MutationObserver(records => {
+    const rebuilt = records.some(record => Array.from(record.addedNodes).some(node =>
+      node.nodeType === 1 && (node.matches(tiles) || node.querySelector(tiles))));
+    if (rebuilt) {
+      paint();
+      refresh();
+    }
+  }).observe(launcher, {childList:true, subtree:true});
+  refresh();
+  setInterval(refresh, 800);
+})();
+</script>

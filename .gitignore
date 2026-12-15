@@ -1,0 +1,6 @@
+/run/
+**/.gradle/
+**/build/
+/local.properties
+/local-dependencies/
+/logs/

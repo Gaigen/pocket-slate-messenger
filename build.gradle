@@ -1,0 +1,58 @@
+plugins {
+    id 'fabric-loom' version '1.7.4'
+}
+
+version = '0.1.0'
+group = 'com.gaigen.slatemessenger'
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+def bundledPhone = file('../../build/retroconsole-0.4.0/release-artifacts/1.20.1/pocket-slate-0.1.0-chromium.35+1.20.1-fabric.jar')
+def phoneJar = providers.gradleProperty('phoneJar').map { file(it) }.getOrElse(bundledPhone)
+if (!phoneJar.isFile()) {
+    throw new GradleException('Pass -PphoneJar=<path to the Fabric 1.20.1 Pocket Slate jar>.')
+}
+def bundledInlay = file('../../build/retroconsole-0.4.0/release-artifacts/1.20.1/inlay-web-0.1.0-probe.24+1.20.1-fabric.jar')
+def inlayJar = providers.gradleProperty('inlayJar').map { file(it) }.getOrElse(bundledInlay)
+if (!inlayJar.isFile()) {
+    throw new GradleException('Pass -PinlayJar=<path to the Fabric 1.20.1 Inlay Web jar>.')
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.1'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
+    modCompileOnly files(phoneJar)
+    modCompileOnly files(inlayJar)
+    modLocalRuntime files(phoneJar)
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+    from('LICENSE')
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('remapJar') { archiveFileName = "slate-messenger-${version}+1.20.1-fabric.jar" }
+
+def releaseSources = tasks.register('releaseSources', Zip) {
+    archiveClassifier = 'sources'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from('LICENSE', 'README.md', 'build.gradle', 'settings.gradle', '.gitignore')
+    into('src') { from('src') }
+}
+tasks.named('assemble') { dependsOn releaseSources }
+
+tasks.register('verifyStore', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.gaigen.slatemessenger.MessengerStoreCheck'
+}
+tasks.named('check') { dependsOn verifyStore }

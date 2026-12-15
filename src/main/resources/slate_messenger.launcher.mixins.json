@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.gaigen.slatemessenger.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "PhoneTileAccess",
+    "PhonePageMixin",
+    "PhoneBadgeQueryMixin",
+    "PhoneOpenCallMixin",
+    "PhoneHeldCallMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

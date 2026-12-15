@@ -1,0 +1,6 @@
+{
+  "incoming_ring": {
+    "subtitle": "slate_messenger.sound.incoming_ring",
+    "sounds": ["slate_messenger:incoming_ring"]
+  }
+}

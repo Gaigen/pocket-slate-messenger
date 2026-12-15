@@ -1,0 +1,350 @@
+<style>/*HANDSET_CALL_STYLE*/</style>
+<script>
+(() => {
+  const launcher = document.querySelector('#phone-home-lab');
+  let app = document.querySelector('#app');
+  const host = launcher?.querySelector('.phl-screen') || (app && document.body);
+  if (!host) return;
+  const initial = /*HANDSET_CALL_INITIAL*/null;
+  const glyph = {
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    up: '<path d="m6 15 6-6 6 6"/>',
+    back: '<path d="m15 6-6 6 6 6"/>'
+  };
+  const icon = key => glyph[key]
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + glyph[key] + '</svg>'
+    : '<i class="slate-call-icon g-call-' + key + '" aria-hidden="true"></i>';
+  const surface = document.createElement('section');
+  surface.className = 'slate-call-surface';
+  surface.hidden = true;
+  surface.innerHTML = '<div class="slate-call-identity" hidden><div class="slate-call-avatar" aria-hidden="true"></div>' +
+    '<strong class="slate-call-name"></strong><small class="slate-call-number"></small><div class="slate-call-status"></div></div>' +
+    '<div class="slate-call-choice slate-call-decision" hidden><button type="button" data-call-command="end"><span class="slate-call-disc">' +
+    icon('phone') + '</span><span class="slate-call-decline"></span></button>' +
+    '<button type="button" data-call-command="answer"><span class="slate-call-disc">' + icon('phone') +
+    '</span><span class="slate-call-answer"></span></button></div>' +
+    '<div class="slate-call-toolbar" hidden><button type="button" data-call-command="minimize">' + icon('down') +
+    '</button><button type="button" data-call-command="settings">' +
+    icon('devices') + '<span class="slate-call-settings-label"></span></button></div>' +
+    '<div class="slate-call-connected" hidden><div class="slate-call-choice">' +
+    '<button type="button" data-call-command="mute"><span class="slate-call-disc">' + icon('mic') +
+    '</span><span class="slate-call-mic-label"></span></button>' +
+    '<button type="button" data-call-command="speaker"><span class="slate-call-disc">' + icon('speaker') +
+    '</span><span class="slate-call-speaker-label"></span></button></div>' +
+    '<div class="slate-call-audio-error" role="status" hidden></div>' +
+    '<div class="slate-call-choice slate-call-decision"><button type="button" data-call-command="end"><span class="slate-call-disc">' +
+    icon('phone') + '</span><span class="slate-call-end-label"></span></button></div></div>' +
+    '<div class="slate-call-strip" hidden><button type="button" class="slate-call-restore" data-call-command="expand">' +
+    '<strong class="slate-call-strip-name"></strong><time class="slate-call-time"></time>' + icon('up') + '</button>' +
+    '<button type="button" data-call-command="mute"></button><button type="button" data-call-command="end">' +
+    icon('phone') + '</button></div>' +
+    '<div class="slate-call-settings" hidden><div class="slate-call-settings-head"><button type="button" ' +
+    'class="slate-call-settings-back" data-call-command="settingsBack">' + icon('back') + '</button>' +
+    '<strong class="slate-call-settings-title"></strong></div><p class="slate-call-settings-message" role="status" hidden></p>' +
+    '<div class="slate-call-device-list"></div></div>';
+  host.append(surface);
+  new ResizeObserver(([entry]) => {
+    const {width,height} = entry.contentRect;
+    surface.toggleAttribute('data-wide', width > height * 1.12);
+  }).observe(host);
+
+  const find = name => surface.querySelector('.slate-call-' + name);
+  const labels = {
+    ru: {incoming:'Входящий вызов', outgoing:'Исходящий вызов…', answer:'Ответить', cancel:'Отменить',
+      decline:'Отклонить', end:'Завершить звонок', endLabel:'Завершить',
+      mute:'Выключить микрофон', unmute:'Включить микрофон', active:'Текущий звонок', mic:'Микрофон', output:'Динамики',
+      speaker:'Динамик', speakerToggle:'Громкая связь', minimize:'Свернуть звонок', expand:'Вернуться к звонку',
+      settings:'Устройства звука', back:'Назад к звонку',
+      defaultDevice:'Устройство по умолчанию', sameOutput:'Тот же выход', loading:'Поиск устройств…',
+      error:'Не удалось получить устройства', saveError:'Не удалось выбрать устройство',
+      micError:'Микрофон недоступен', outputError:'Устройство вывода недоступно', audioInactive:'Звук недоступен'},
+    en: {incoming:'Incoming call', outgoing:'Calling…', answer:'Answer', cancel:'Cancel',
+      decline:'Decline', end:'Hang up', endLabel:'Hang up',
+      mute:'Mute microphone', unmute:'Unmute microphone', active:'Current call', mic:'Microphone', output:'Output',
+      speaker:'Speaker', speakerToggle:'Speakerphone', minimize:'Minimize call', expand:'Return to call', settings:'Audio devices', back:'Back to call',
+      defaultDevice:'System default', sameOutput:'Same as output', loading:'Looking for devices…',
+      error:'Could not list devices', saveError:'Could not select that device',
+      micError:'Microphone unavailable', outputError:'Output device unavailable', audioInactive:'Audio unavailable'}
+  };
+  let visible = !launcher;
+  let current = null, updated = '', language = '', priorFocus;
+  let activeAt = null, sequence = 0, pollInFlight = false, commandInFlight = false;
+  let settings = false, devices = null, settingsMessage = '', deviceGeneration = 0;
+  let preparingOpen = false;
+  const strings = () => labels[language.startsWith('ru') ? 'ru' : 'en'];
+
+  function clock() {
+    if (activeAt===null || surface.hidden || current.incoming || current.outgoing) return;
+    const seconds = Math.max(0, Math.floor((performance.now() - activeAt) / 1000));
+    const time = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    find('time').textContent = time;
+    find('status').textContent = time;
+  }
+
+  function setModal(modal) {
+    if (!app || app.inert === modal) return;
+    if (modal) priorFocus = document.activeElement;
+    app.inert = modal;
+    if (modal) {
+      const first = current.incoming ? 'answer' : current.outgoing ? 'end' : 'minimize';
+      surface.querySelector('[data-call-command="' + first + '"]').focus({preventScroll:true});
+    } else {
+      priorFocus?.focus({preventScroll:true});
+      priorFocus = undefined;
+    }
+  }
+
+  function paint() {
+    const show = visible && current && !app?.hasAttribute('data-call-settings');
+    surface.hidden = !show;
+    if (!show) {
+      setModal(false);
+      return;
+    }
+    const incoming = current.incoming;
+    const ringing = incoming || current.outgoing;
+    const state = incoming ? 'incoming' : current.outgoing ? 'outgoing' : current.minimized ? 'active' : settings ? 'settings' : 'connected';
+    find('identity').hidden = !ringing && state!=='connected';
+    find('choice').hidden = !ringing;
+    find('choice').querySelector('[data-call-command="answer"]').hidden = !incoming;
+    find('toolbar').hidden = state!=='connected';
+    find('connected').hidden = state!=='connected';
+    find('strip').hidden = state!=='active';
+    find('settings').hidden = state!=='settings';
+    const copy = strings();
+    const signature = JSON.stringify([language, current.id, current.name, current.number, state,
+      current.muted, current.canMute, current.speaker, current.micError, current.outputError]);
+    if (signature !== updated) {
+      updated = signature;
+      surface.dataset.state = state;
+      surface.setAttribute('role', state==='active' ? 'group' : 'dialog');
+      surface.setAttribute('aria-label', ringing ? copy[state] : settings ? copy.settings : copy.active);
+      if (ringing || state==='connected') {
+        const avatar = find('avatar');
+        if (current.name) avatar.textContent = Array.from(current.name.trim())[0]?.toLocaleUpperCase() || '•';
+        else avatar.innerHTML = icon('person');
+        find('name').textContent = current.name || current.number;
+        const number = find('number');
+        number.hidden = !current.name;
+        number.textContent = current.number;
+        find('status').textContent = ringing ? copy[state] : '';
+        find('answer').textContent = copy.answer;
+        find('decline').textContent = incoming ? copy.decline : copy.cancel;
+      }
+      if (!ringing) {
+        const minimize = find('toolbar').querySelector('[data-call-command="minimize"]');
+        minimize.setAttribute('aria-label', copy.minimize);
+        minimize.title = copy.minimize;
+        find('settings-label').textContent = copy.settings;
+        find('mic-label').textContent = copy.mic;
+        find('speaker-label').textContent = copy.speaker;
+        find('end-label').textContent = copy.endLabel;
+        find('connected').querySelector('[data-call-command="end"]').setAttribute('aria-label', copy.end);
+        find('strip-name').textContent = current.name || current.number;
+        find('restore').setAttribute('aria-label', copy.expand + ' · ' + (current.name || current.number));
+        find('settings-title').textContent = copy.settings;
+        find('settings-back').setAttribute('aria-label', copy.back);
+        for (const mute of surface.querySelectorAll('[data-call-command="mute"]')) {
+          (mute.querySelector('.slate-call-disc') || mute).innerHTML = icon(current.muted ? 'mic-off' : 'mic');
+          mute.setAttribute('aria-label', current.muted ? copy.unmute : copy.mute);
+          mute.setAttribute('aria-pressed', String(current.muted));
+          mute.disabled = !current.canMute;
+        }
+        const speaker = surface.querySelector('[data-call-command="speaker"]');
+        speaker.setAttribute('aria-label', copy.speakerToggle);
+        speaker.disabled = !current.canMute;
+        speaker.setAttribute('aria-pressed', String(current.speaker));
+        find('strip').querySelector('[data-call-command="end"]').setAttribute('aria-label', copy.end);
+        const errors = [current.micError && copy.micError, current.outputError && copy.outputError,
+          !current.canMute && copy.audioInactive].filter(Boolean);
+        find('audio-error').textContent = errors.join(' · ');
+        find('audio-error').hidden = !errors.length;
+      }
+    }
+    setModal(state!=='active');
+    clock();
+  }
+
+  function request(fields, timeoutMs = 1800) {
+    const bridge = window.inlayQuery ?? window.retroConsoleQuery;
+    if (typeof bridge !== 'function') return Promise.resolve(null);
+    return new Promise(resolve => {
+      const timeout = setTimeout(() => resolve(null), timeoutMs);
+      const complete = payload => {
+        clearTimeout(timeout);
+        try { resolve(payload ? JSON.parse(payload) : null); } catch { resolve(null); }
+      };
+      bridge.call(window, {request:JSON.stringify({action:'slate_messenger.call', ...fields}),
+        persistent:false, onSuccess:complete, onFailure:() => complete()});
+    });
+  }
+
+  function applyState(state) {
+    if (!state || !('call' in state)) return;
+    const next = state.call;
+    if (next?.id !== current?.id) {
+      settings = false;
+      deviceGeneration++;
+    }
+    if (next && !next.incoming && !next.outgoing && (next.id !== current?.id || current.incoming || current.outgoing)) {
+      activeAt = performance.now() - (next.elapsedMillis || 0);
+    }
+    current = next;
+    language = state.language || document.documentElement.lang;
+    paint();
+  }
+
+  async function query(command) {
+    if (!visible || (command ? commandInFlight : pollInFlight || commandInFlight)) return;
+    if (command) commandInFlight = true;
+    else pollInFlight = true;
+    const generation = ++sequence;
+    const state = await request(command ? {command,id:current.id} : {});
+    if (command) commandInFlight = false;
+    else pollInFlight = false;
+    if (generation !== sequence || !state) return;
+    applyState(state);
+    if (command==='expand' && current && !current.minimized && !surface.hidden) {
+      surface.querySelector('[data-call-command="minimize"]').focus({preventScroll:true});
+    }
+  }
+
+  const deviceKinds = [
+    {kind:'MICROPHONE',group:'microphones',field:'microphone',title:'mic',fallback:'defaultDevice'},
+    {kind:'OUTPUT',group:'outputs',field:'output',title:'output',fallback:'defaultDevice'},
+    {kind:'SPEAKER',group:'outputs',field:'speaker',title:'speakerToggle',fallback:'sameOutput'}
+  ];
+
+  function paintDevices() {
+    const copy = strings();
+    const message = find('settings-message');
+    message.hidden = !settingsMessage;
+    message.textContent = settingsMessage ? copy[settingsMessage] : '';
+    const list = find('device-list');
+    list.replaceChildren();
+    if (!devices) return;
+    for (const field of deviceKinds) {
+      const label = document.createElement('label');
+      const title = document.createElement('span');
+      title.id = 'slate-call-device-' + field.field;
+      title.textContent = copy[field.title];
+      const select = document.createElement('select');
+      select.setAttribute('aria-labelledby', title.id);
+      const selected = devices.selected[field.field];
+      select.add(new Option(copy[field.fallback], ''));
+      for (const device of devices[field.group]) select.add(new Option(device.label, device.id));
+      if (selected && !Array.from(select.options).some(option => option.value === selected)) {
+        const unavailable = new Option(selected, selected);
+        unavailable.disabled = true;
+        select.add(unavailable);
+      }
+      select.value = selected;
+      select.addEventListener('change', async () => {
+        const generation = deviceGeneration;
+        select.disabled = true;
+        const reply = await request({command:'selectDevice',id:current.id,kind:field.kind,device:select.value});
+        if (generation !== deviceGeneration) return;
+        select.disabled = false;
+        if (reply && !reply.error) {
+          devices.selected[field.field] = select.value;
+          message.hidden = true;
+        } else {
+          select.value = devices.selected[field.field];
+          message.hidden = false;
+          message.textContent = copy.saveError;
+        }
+      });
+      label.append(title, select);
+      list.append(label);
+    }
+  }
+
+  async function openSettings() {
+    const generation = ++deviceGeneration;
+    settings = true;
+    devices = null;
+    settingsMessage = 'loading';
+    paint();
+    paintDevices();
+    find('settings-back').focus({preventScroll:true});
+    const reply = await request({command:'devices',id:current.id}, 4500);
+    if (generation !== deviceGeneration) return;
+    devices = reply?.selected ? reply : null;
+    settingsMessage = devices ? '' : 'error';
+    paintDevices();
+  }
+
+  surface.addEventListener('click', event => {
+    const button = event.target.closest('[data-call-command]');
+    if (!button || !current || button.disabled) return;
+    event.stopPropagation();
+    const command = button.dataset.callCommand;
+    if (command==='settings') openSettings();
+    else if (command==='settingsBack') {
+      settings = false;
+      deviceGeneration++;
+      paint();
+      surface.querySelector('[data-call-command="settings"]').focus({preventScroll:true});
+    } else query(command);
+  });
+  if (launcher) {
+    const appSettings = new MutationObserver(paint);
+    window.addEventListener('slate-messenger-pane', ({detail})=>{
+      appSettings.disconnect();
+      app = detail;
+      if (app) appSettings.observe(app,{attributes:true,attributeFilter:['data-call-settings']});
+      paint();
+    });
+    window.addEventListener('slate-call', ({detail})=>{
+      if (detail?.presentation) {
+        sequence++;
+        applyState(detail.presentation);
+      }
+    });
+    for (const event of ['phone-held','phone-opened','phone-prepare-open']) {
+      window.addEventListener(event, ({detail}) => {
+        preparingOpen = event==='phone-prepare-open';
+        visible = true;
+        if (typeof detail?.landscape==='boolean') surface.toggleAttribute('data-wide', detail.landscape);
+        if (detail?.slateCall) {
+          sequence++;
+          applyState(detail.slateCall);
+        } else {
+          paint();
+          query();
+        }
+      });
+    }
+    window.addEventListener('phone-app-frame', ({detail}) => {
+      const messenger = detail?.slateMessengerFrame === true;
+      launcher.toggleAttribute('data-slate-messenger-frame', messenger);
+      preparingOpen = false;
+      visible = messenger;
+      paint();
+    });
+    window.addEventListener('phone-holstered', () => {
+      if (preparingOpen) return; // Pocket Slate has already prepared the expanded frame.
+      visible = false;
+      paint();
+    });
+    window.addEventListener('phone-closed', event => {
+      preparingOpen = false;
+      visible = event.detail === true;
+      if (visible) query();
+      paint();
+    });
+  } else {
+    new MutationObserver(paint).observe(app, {attributes:true, attributeFilter:['data-call-settings']});
+    window.addEventListener('slate-call', ({detail}) => {
+      if (detail?.presentation) {
+        sequence++;
+        applyState(detail.presentation);
+      } else query();
+    });
+  }
+  applyState(initial);
+  query();
+  setInterval(() => { query(); clock(); }, 280);
+})();
+</script>

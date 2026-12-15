@@ -1,0 +1,169 @@
+<style>
+#phone-home-lab .slate-messenger-frame {
+  position: absolute;
+  inset: 28px 0 24px;
+  width: 100%;
+  height: calc(100% - 52px);
+  border: 0;
+  z-index: 1;
+  background: var(--surface);
+  visibility: hidden;
+}
+#phone-home-lab .slate-messenger-frame[data-active] { visibility: visible; }
+#phone-home-lab .phl-screen[data-slate-messenger-active] > .phl-page { visibility: hidden; }
+#phone-home-lab .phl-screen[data-slate-messenger-active] > .phl-status { color: var(--ink); }
+</style>
+<script>
+(() => {
+  const documentSource = /*MESSENGER_FRAME*/null;
+  const launcher = document.querySelector('#phone-home-lab');
+  const screen = launcher?.querySelector('.phl-screen');
+  if (!screen || !documentSource) return;
+
+  const home = screen.querySelector('.phl-home-gesture');
+  const frames = new Map();
+  const modes = new Map([['slate_messenger:phone','phone'],['slate_messenger:messages','messages']]);
+  let active = null, preview = null, nextToken = 0;
+
+  function query(op, fields = {}) {
+    return new Promise(resolve => {
+      const bridge = window.inlayQuery ?? window.retroConsoleQuery;
+      if (!bridge) { resolve({error:'unavailable'}); return; }
+      bridge.call(window, {
+        request:JSON.stringify({action:'slate_messenger.app',op,...fields}), persistent:false,
+        onSuccess: payload => {
+          try { resolve(JSON.parse(payload)); } catch { resolve({error:'invalid_request'}); }
+        },
+        onFailure: () => resolve({error:'unavailable'})
+      });
+    });
+  }
+
+  function config(mode, state = preview) {
+    const theme = getComputedStyle(launcher);
+    const color = name => theme.getPropertyValue('--'+name).trim();
+    return {...state, mode, locale:document.documentElement.lang, palette:{
+      background:color('surface'), card:color('raised'), subdued:color('line'), ink:color('ink'),
+      muted:color('muted'), accent:color('accent'), accentInk:color('accent-ink')
+    }};
+  }
+
+  function prepare(mode) {
+    const existing = frames.get(mode);
+    if (existing) return existing;
+    const frame = document.createElement('iframe');
+    frame.name = mode;
+    frame.title = mode==='phone'?'Phone':'Messages';
+    frame.className = 'slate-messenger-frame';
+    frame.inert = true;
+    const entry = {mode, frame, ready:false};
+    frames.set(mode,entry);
+    frame.srcdoc = documentSource;
+    screen.append(frame);
+    return entry;
+  }
+
+  function warm() {
+    for (const mode of modes.values()) prepare(mode);
+  }
+
+  function close(restoreFocus = true) {
+    if (!active) return;
+    const previous = active;
+    active = null;
+    previous.frame.remove();
+    frames.delete(previous.mode);
+    screen.removeAttribute('data-slate-messenger-active');
+    if (previous.underneath) previous.underneath.inert = previous.wasInert;
+    home.hidden = previous.homeWasHidden;
+    window.dispatchEvent(new CustomEvent('slate-messenger-pane',{detail:null}));
+    query('close',{token:previous.token});
+    if (restoreFocus) previous.focus?.focus({preventScroll:true});
+    prepare(previous.mode);
+  }
+
+  function show(entry) {
+    if (active !== entry || !entry.ready || entry.frame.hasAttribute('data-active')) return;
+    entry.frame.contentWindow.dispatchEvent(new CustomEvent('slate-resume',{detail:config(entry.mode)}));
+    entry.frame.inert = false;
+    entry.frame.setAttribute('data-active','');
+    screen.setAttribute('data-slate-messenger-active','');
+    if (entry.underneath) entry.underneath.inert = true;
+    home.hidden = false;
+    window.dispatchEvent(new CustomEvent('slate-messenger-pane',{detail:entry.frame}));
+    if (!entry.frame.inert) entry.frame.contentWindow.focus();
+  }
+
+  window.slateMessengerFrame = (source, mode) => {
+    const entry = frames.get(mode);
+    if (!entry || entry.frame.contentWindow !== source) throw new Error('Messenger frame is unavailable');
+    return {config:config(mode), query:({request,onSuccess,onFailure}) => {
+      let payload;
+      try { payload = JSON.parse(request); } catch { onFailure?.(); return; }
+      if (payload.action==='layoutReady') {
+        entry.ready = true;
+        show(entry);
+        onSuccess('{}');
+      } else if (active !== entry) {
+        onSuccess('{"error":"unavailable"}');
+      } else if (payload.action==='close') {
+        onSuccess('{}');
+        close();
+      } else {
+        entry.opened.then(reply => {
+          if (active !== entry || reply?.error) return {error:'unavailable'};
+          return query('request',{token:entry.token,request:payload});
+        }).then(reply => {
+          if (active === entry && reply?.state?.result === 'OK') {
+            preview = {...preview, state:{...reply.state, thread:0, lines:[]}};
+          }
+          onSuccess(JSON.stringify(reply));
+        });
+      }
+    }};
+  };
+
+  window.addEventListener('slate-messenger-open',event=>{
+    const mode = modes.get(event.detail);
+    if (!mode) return;
+    event.preventDefault();
+    close(false);
+    const entry = prepare(mode);
+    active = entry;
+    entry.token = String(++nextToken);
+    entry.focus = document.activeElement;
+    entry.underneath = screen.querySelector('.phl-page:not([hidden])');
+    entry.wasInert = entry.underneath?.inert;
+    entry.homeWasHidden = home.hidden;
+    entry.opened = query('open',{token:entry.token,mode});
+    entry.opened.then(value=>{if (active === entry && !value?.error) preview={...preview,...value};});
+    show(entry);
+  });
+
+  window.addEventListener('phone-prepare-open',warm);
+  window.addEventListener('phone-opened',()=>{
+    warm();
+    query('preview').then(value=>{if (!value?.error) preview=value;});
+  });
+  window.addEventListener('phone-closed',()=>close(false));
+  window.addEventListener('slate-embedded-close',()=>close());
+  home.addEventListener('click',()=>close(false),true);
+
+  for (const name of ['slate-call','slate-notices','slate-paste','slate-select-all']) {
+    window.addEventListener(name,({detail})=>{
+      if (preview && name==='slate-notices') preview.notices=detail;
+      if (preview && name==='slate-call') preview.callStatus=detail;
+      active?.frame.contentWindow.dispatchEvent(new CustomEvent(name,{detail}));
+    });
+  }
+
+  window.addEventListener('phone-scroll',event=>{
+    if (!active?.ready) return;
+    const {x,y,dx,dy} = event.detail;
+    const box = active.frame.getBoundingClientRect();
+    if (x<box.left || x>=box.right || y<box.top || y>=box.bottom) return;
+    event.stopImmediatePropagation();
+    active.frame.contentWindow.dispatchEvent(new CustomEvent('slate-scroll',{detail:{x:x-box.left,y:y-box.top,dx,dy}}));
+  },true);
+})();
+</script>
