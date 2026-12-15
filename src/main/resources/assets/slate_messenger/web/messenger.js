@@ -396,13 +396,31 @@
     if (photoCache.has(id)) return photoCache.get(id);
     const pending = photoQueue.then(() => bridge('getPhoto',{photo:id}));
     photoQueue = pending.then(() => new Promise(resolve => setTimeout(resolve,85)));
-    const resource={reply:pending};
+    const resource={reply:pending,image:null};
+    resource.decoding=pending.then(reply=>decodePhoto(reply.src,tr('photo'))).then(image=>{
+      resource.image=image;
+      return image;
+    });
     photoCache.set(id,resource);
     if (photoCache.size > 64) photoCache.delete(photoCache.keys().next().value);
     pending.then(reply => {
       if (reply.error && reply.error!=='photo_missing' && photoCache.get(id)===resource) photoCache.delete(id);
     });
     return resource;
+  }
+
+  async function prepareThreadPhotos(number) {
+    const recent=threadState(number)?.lines.slice(-8).reverse() ?? [];
+    const ids=[...new Set(recent.map(line=>line.photo).filter(validPhoto))].slice(0,3);
+    const pending=ids.map(photoResource).filter(resource=>!resource.image);
+    if (!pending.length) return;
+    let timer;
+    try {
+      await Promise.race([
+        Promise.all(pending.map(resource=>resource.decoding)),
+        new Promise(resolve=>{ timer=setTimeout(resolve,250); })
+      ]);
+    } finally { clearTimeout(timer); }
   }
 
   function drawMessagePhoto(target, image) {
@@ -422,9 +440,7 @@
           if (reply.error==='photo_missing') target.textContent=tr('photo_missing');
           return;
         }
-        resource.decoding ??= decodePhoto(reply.src,tr('photo'));
         const image=await resource.decoding;
-        resource.image=image;
         if (!target.isConnected) return;
         if (!image) { target.textContent=tr('invalid_photo'); return; }
         const anchor=threadAnchor();
@@ -607,8 +623,9 @@
   async function openPhoto(trigger, id, selecting) {
     if (!validPhoto(id)) return;
     trigger.setAttribute('aria-busy','true');
-    const reply=selecting?await bridge('selectPhoto',{photo:id}):await photoResource(id).reply;
-    const image=await decodePhoto(reply?.src,tr('photo'));
+    const resource=selecting?null:photoResource(id);
+    const reply=resource?await resource.reply:await bridge('selectPhoto',{photo:id});
+    const image=resource?await resource.decoding:await decodePhoto(reply?.src,tr('photo'));
     if (!trigger.isConnected) return;
     trigger.removeAttribute('aria-busy');
     if (!image) { showStatus(reply?.error||'invalid_photo'); return; }
@@ -847,11 +864,11 @@
     }
     const cached=threadState(number);
     const initialRequest=reading;
-    if (!cached) {
-      const request={number};
-      openingThread=request;
-      trigger.setAttribute('aria-busy','true');
-      try {
+    const request={number};
+    openingThread=request;
+    trigger.setAttribute('aria-busy','true');
+    try {
+      if (!cached) {
         if (initialRequest) await initialRequest;
         if (openingThread!==request || !visiting) return;
         requesting=true;
@@ -860,14 +877,16 @@
           const reply=await reading;
           if (openingThread!==request || !receive(reply)) return;
         } finally { requesting=false;reading=null }
-      } finally {
-        if (openingThread===request) openingThread=null;
-        trigger.removeAttribute('aria-busy');
       }
+      await prepareThreadPhotos(number);
+      if (openingThread!==request || !visiting) return;
+      draft=drafts.get(number)||'';
+      move('thread',number,true,!!cached && !initialRequest);
+      if (cached && initialRequest) initialRequest.then(()=>{if(page==='thread' && peer===number) refresh()});
+    } finally {
+      if (openingThread===request) openingThread=null;
+      trigger.removeAttribute('aria-busy');
     }
-    draft=drafts.get(number)||'';
-    move('thread',number,true,!!cached && !initialRequest);
-    if (cached && initialRequest) initialRequest.then(()=>{if(page==='thread' && peer===number) refresh()});
   }
 
   async function apply(action, target, value, photo, replyTo) {
