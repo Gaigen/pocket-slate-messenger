@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /** One 20 ms frame of 16-bit, little-endian mono PCM at 16 kHz. */
 public final class VoiceProtocol {
-    public static final ResourceLocation AUDIO = new ResourceLocation(MessengerProtocol.MOD_ID, "voice_frame_v1");
+    public static final ResourceLocation AUDIO = ResourceLocation.tryParse(MessengerProtocol.MOD_ID + ":" + "voice_frame_v1");
     public static final int RATE = 16_000;
     public static final int FRAME_MILLIS = 20;
     public static final int SAMPLES = RATE * FRAME_MILLIS / 1000;

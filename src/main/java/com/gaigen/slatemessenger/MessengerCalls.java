@@ -4,8 +4,9 @@ import com.gaigen.slatemessenger.CallProtocol.Phase;
 import com.gaigen.slatemessenger.CallProtocol.Request;
 import com.gaigen.slatemessenger.CallProtocol.Update;
 import com.retroconsolemedia.PhoneItem;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import com.gaigen.slatemessenger.platform.ServerPlatform;
+import net.minecraft.network.FriendlyByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -83,7 +84,7 @@ final class MessengerCalls {
         } else if (active.containsKey(callee)) {
             status(player, null, Phase.BUSY, target);
         } else if (!supportsAudio(player) || !supportsAudio(other)
-                || !ServerPlayNetworking.canSend(other, CallProtocol.UPDATE)) {
+                || !ServerPlatform.canSend(other, CallProtocol.UPDATE)) {
             status(player, null, Phase.VOICE_REQUIRED, target);
         } else {
             var call = new Call(owner, callee, ownNumber, target, now);
@@ -117,7 +118,7 @@ final class MessengerCalls {
     }
 
     private static boolean supportsAudio(ServerPlayer player) {
-        return ServerPlayNetworking.canSend(player, VoiceProtocol.AUDIO);
+        return ServerPlatform.canSend(player, VoiceProtocol.AUDIO);
     }
 
     private static boolean hasPhone(ServerPlayer player) {
@@ -135,9 +136,9 @@ final class MessengerCalls {
             long now = System.nanoTime();
             if (audio.get(sender) != route || route.nextFrame - now > AUDIO_BURST) return;
             route.nextFrame = Math.max(now, route.nextFrame) + AUDIO_INTERVAL;
-            var buffer = PacketByteBufs.create();
+            var buffer = new FriendlyByteBuf(Unpooled.buffer());
             frame.write(buffer);
-            route.receiver.send(ServerPlayNetworking.createS2CPacket(VoiceProtocol.AUDIO, buffer));
+            ServerPlatform.send(route.receiver, VoiceProtocol.AUDIO, buffer);
         }
     }
 
@@ -205,13 +206,13 @@ final class MessengerCalls {
     }
 
     private static void send(ServerPlayer player, Call call, Phase phase, int target, boolean outgoing) {
-        if (!ServerPlayNetworking.canSend(player, CallProtocol.UPDATE)) return;
+        if (!ServerPlatform.canSend(player, CallProtocol.UPDATE)) return;
         var store = MessengerStore.get(player.getServer());
         var update = new Update(supportsAudio(player), call == null ? null : call.id,
                 phase, target, outgoing, System.currentTimeMillis(), store.prefix());
-        var buffer = PacketByteBufs.create();
+        var buffer = new FriendlyByteBuf(Unpooled.buffer());
         update.write(buffer);
-        ServerPlayNetworking.send(player, CallProtocol.UPDATE, buffer);
+        ServerPlatform.send(player, CallProtocol.UPDATE, buffer);
     }
 
     private static final class Call {

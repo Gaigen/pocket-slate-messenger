@@ -1,7 +1,6 @@
 package com.gaigen.slatemessenger.client;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import com.gaigen.slatemessenger.platform.ClientHooks;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -14,11 +13,11 @@ final class CallControls {
     private final KeyMapping mute = key("mute", GLFW.GLFW_KEY_U);
 
     void register() {
-        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ClientHooks.endTick(this::tick);
     }
 
     private static KeyMapping key(String action, int code) {
-        return KeyBindingHelper.registerKeyBinding(new KeyMapping("key.slate_messenger." + action, code, CATEGORY));
+        return ClientHooks.registerKey(new KeyMapping("key.slate_messenger." + action, code, CATEGORY));
     }
 
     private void tick(Minecraft client) {

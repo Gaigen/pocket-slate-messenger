@@ -1,6 +1,6 @@
 # Pocket Slate Messenger
 
-Pocket Slate Messenger adds the **Phone** and **Messages** apps to Pocket Slate on Minecraft 1.20.1 Fabric. It uses Minecraft's language setting and includes English and Russian. [Русская версия](#русская-версия)
+Pocket Slate Messenger adds the **Phone** and **Messages** apps to Pocket Slate. It uses Minecraft's language setting and includes English and Russian. [Русская версия](#русская-версия)
 
 - Save contacts, rename them, copy phone numbers, and start a chat or call from a contact or the keypad.
 - Send text and photos from the Pocket Slate gallery. Messages sent while the recipient is offline arrive on their next login. Select a message or its reply arrow to quote it. Tapping the quote takes you back to the original message when it is still in the visible history.
@@ -8,7 +8,16 @@ Pocket Slate Messenger adds the **Phone** and **Messages** apps to Pocket Slate 
 
 ## Installation
 
-Install Minecraft 1.20.1, Java 17, Fabric Loader 0.16.14 or later, Fabric API 0.92.2 for Minecraft 1.20.1, Pocket Slate 0.1.0-chromium.35 or later, and Messenger on both client and server. Install Inlay Web 0.1.0-probe.24 or later with Chromium on clients for the full phone UI, photos, and voice calls. A client without Chromium can still send and receive plain text using the native Minecraft interface.
+Use the same Minecraft version, mod loader, and Messenger version on the client and server. Install the matching Pocket Slate 0.1.0-chromium.35 or later on both sides.
+
+| Minecraft | Loader | Java | Loader requirements |
+|---|---|---|---|
+| 1.20.1 | Fabric | 17 | Fabric Loader 0.16.14+, Fabric API 0.92.2+ for 1.20.1 |
+| 1.20.1 | Forge | 17 | Forge 47.4.0+ |
+| 1.21.1 | Fabric | 21 | Fabric Loader 0.16.14+, Fabric API 0.116.12+ for 1.21.1 |
+| 1.21.1 | NeoForge | 21 | NeoForge 21.1.215+ |
+
+Install the matching Inlay Web 0.1.0-probe.24 or later with Chromium on clients for the full phone UI, photos, and voice calls. A client without Chromium can still send and receive plain text using the native Minecraft interface.
 
 Back up the server world before updating. Replace the previous Messenger JAR on the server and each client.
 
@@ -24,17 +33,20 @@ The server creates `config/slate-messenger.json`. Set `prefix` to three digits a
 
 ## Build
 
-Run the Gradle wrapper from the RetroConsole root with JDK 17. Pass the Fabric 1.20.1 Pocket Slate and Inlay Web JARs as compile-time dependencies.
+Run from the root of this repository. For each build, pass the Pocket Slate and Inlay Web JARs matching the target Minecraft version and loader. The table shows PowerShell commands with `$phoneJar` and `$inlayJar` set to the absolute paths for that target.
 
-```powershell
-.\gradlew.bat -p addons/slate-messenger "-PphoneJar=C:/mods/pocket-slate-0.1.0-chromium.35+1.20.1-fabric.jar" "-PinlayJar=C:/mods/inlay-web-0.1.0-probe.24+1.20.1-fabric.jar" build
-```
+| Minecraft | Loader | Build command | Output directory |
+|---|---|---|---|
+| 1.20.1 | Fabric | `gradle -PminecraftVersion=1.20.1 "-PphoneJar=$phoneJar" "-PinlayJar=$inlayJar" build` | `build/libs/` |
+| 1.20.1 | Forge | `gradle -p ports/forge "-PphoneJar=$phoneJar" "-PinlayJar=$inlayJar" build` | `ports/forge/build/libs/` |
+| 1.21.1 | Fabric | `.\gradlew.bat "-PphoneJar=$phoneJar" "-PinlayJar=$inlayJar" build` | `build/libs/` |
+| 1.21.1 | NeoForge | `.\gradlew.bat -p ports/neoforge "-PphoneJar=$phoneJar" "-PinlayJar=$inlayJar" build` | `ports/neoforge/build/libs/` |
 
-From the source archive, use Gradle 8.8 and the same two properties. The build runs the storage, wire protocol, and voice checks. Find the mod JAR in `build/libs/` and the source archive in `build/distributions/`. The source is licensed under GPL-3.0-or-later.
+Use JDK 17 and Gradle 8.8 for 1.20.1. Use JDK 21 and the included wrapper for 1.21.1. On Linux and macOS, use `./gradlew` in place of `.\gradlew.bat`. The builds run the storage, wire protocol, and voice checks. The source archive is in `build/distributions/` after a Fabric build. The source is licensed under GPL-3.0-or-later.
 
 ## Русская версия
 
-Первый аддон связи для Minecraft 1.20.1 Fabric. В меню Pocket Slate есть отдельные приложения «Телефон» и «Сообщения».
+Аддон связи для Pocket Slate. В меню телефона есть отдельные приложения «Телефон» и «Сообщения».
 
 - «Телефон» показывает игровой номер, сохраняет контакты, позволяет менять имена, удалять контакты и открывать чат по номеру. Позвонить можно из контакта или с клавиатуры набора. Вкладка «Вызовы» показывает текущий звонок, до 50 последних звонков и число новых пропущенных. Попытка дозвониться до зарегистрированного игрока, который был офлайн, сохраняется у него как пропущенная.
 - «Сообщения» открывает существующий диалог или начинает новый по контакту или номеру. Собеседник может получить сообщение при следующем входе. Счётчики над списком и рядом с диалогами включают текст и фото. Сервер сохраняет отметки после переподключения.
@@ -46,7 +58,7 @@ From the source archive, use Gradle 8.8 and the same two properties. The build r
 
 ## Установка
 
-На клиенте и сервере нужны Minecraft 1.20.1, Java 17, Fabric Loader 0.16.14 или новее, Fabric API 0.92.2 для 1.20.1, Pocket Slate 0.1.0-chromium.35 или новее и одна и та же версия Messenger. Для установки замените предыдущий JAR Messenger. Перед обновлением сервера сохраните копию мира.
+На клиенте и сервере нужны одна версия Minecraft и Messenger, один загрузчик и Pocket Slate 0.1.0-chromium.35 или новее. Для 1.20.1 подходят Fabric и Forge с Java 17. Для 1.21.1 подходят Fabric и NeoForge с Java 21. Минимальные версии загрузчиков и Fabric API указаны в [таблице установки](#installation). Перед обновлением сервера сохраните копию мира.
 
 Установите Inlay Web с Chromium у обоих игроков для полного интерфейса, фотографий и звонков. На выделенном сервере достаточно обязательных модов из предыдущего абзаца. Если Chromium недоступен, аддон открывает упрощённый интерфейс Minecraft с текстовыми сообщениями.
 
@@ -76,10 +88,4 @@ From the source archive, use Gradle 8.8 and the same two properties. The build r
 
 ## Сборка
 
-Из корня RetroConsole с JDK 17:
-
-```powershell
-.\gradlew.bat -p addons/slate-messenger "-PphoneJar=C:/mods/pocket-slate-0.1.0-chromium.35+1.20.1-fabric.jar" "-PinlayJar=C:/mods/inlay-web-0.1.0-probe.24+1.20.1-fabric.jar" build
-```
-
-При сборке из архива исходников запустите Gradle 8.8 из распакованного каталога. Передайте те же параметры `-PphoneJar` и `-PinlayJar` и выполните `build`. Сборка проверяет сериализацию пакетов, изоляцию диалогов и сохранение данных. Готовый JAR находится в `build/libs/`, архив исходников — в `build/distributions/`. Код распространяется по GPL-3.0-or-later.
+Используйте Gradle 8.8 с JDK 17 для Minecraft 1.20.1 и Gradle Wrapper с JDK 21 для Minecraft 1.21.1. Передайте абсолютные пути к JAR Pocket Slate и Inlay Web для нужной версии Minecraft и загрузчика. Команды для всех четырёх вариантов и пути к готовым JAR указаны в [таблице сборки](#build). Сборка проверяет сериализацию пакетов, изоляцию диалогов и сохранение данных. Код распространяется по GPL-3.0-or-later.

@@ -6,8 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.UUID;
 
 public final class CallProtocol {
-    public static final ResourceLocation REQUEST = new ResourceLocation(MessengerProtocol.MOD_ID, "call_request");
-    public static final ResourceLocation UPDATE = new ResourceLocation(MessengerProtocol.MOD_ID, "call_update");
+    public static final ResourceLocation REQUEST = ResourceLocation.tryParse(MessengerProtocol.MOD_ID + ":" + "call_request");
+    public static final ResourceLocation UPDATE = ResourceLocation.tryParse(MessengerProtocol.MOD_ID + ":" + "call_update");
 
     private CallProtocol() {}
 
@@ -20,19 +20,19 @@ public final class CallProtocol {
         public void write(FriendlyByteBuf buffer) {
             buffer.writeEnum(action);
             buffer.writeVarInt(target);
-            buffer.writeNullable(call, FriendlyByteBuf::writeUUID);
+            buffer.writeNullable(call, (output, value) -> output.writeUUID(value));
         }
 
         public static Request read(FriendlyByteBuf buffer) {
             return new Request(buffer.readEnum(Action.class), buffer.readVarInt(),
-                    buffer.readNullable(FriendlyByteBuf::readUUID));
+                    buffer.readNullable(input -> input.readUUID()));
         }
     }
 
     public record Update(boolean ready, UUID call, Phase phase, int peer, boolean outgoing, long time, String prefix) {
         public void write(FriendlyByteBuf buffer) {
             buffer.writeBoolean(ready);
-            buffer.writeNullable(call, FriendlyByteBuf::writeUUID);
+            buffer.writeNullable(call, (output, value) -> output.writeUUID(value));
             buffer.writeEnum(phase);
             buffer.writeVarInt(peer);
             buffer.writeBoolean(outgoing);
@@ -41,7 +41,7 @@ public final class CallProtocol {
         }
 
         public static Update read(FriendlyByteBuf buffer) {
-            return new Update(buffer.readBoolean(), buffer.readNullable(FriendlyByteBuf::readUUID),
+            return new Update(buffer.readBoolean(), buffer.readNullable(input -> input.readUUID()),
                     buffer.readEnum(Phase.class), buffer.readVarInt(), buffer.readBoolean(),
                     buffer.readLong(), buffer.readUtf(3));
         }

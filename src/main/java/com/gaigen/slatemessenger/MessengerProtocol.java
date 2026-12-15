@@ -8,16 +8,16 @@ import java.util.UUID;
 
 public final class MessengerProtocol {
     public static final String MOD_ID = "slate_messenger";
-    public static final ResourceLocation REQUEST = new ResourceLocation(MOD_ID, "request_v2");
-    public static final ResourceLocation STATE = new ResourceLocation(MOD_ID, "state_v2");
-    public static final ResourceLocation REQUEST_V3 = new ResourceLocation(MOD_ID, "request_v3");
-    public static final ResourceLocation STATE_V3 = new ResourceLocation(MOD_ID, "state_v3");
-    public static final ResourceLocation REQUEST_V4 = new ResourceLocation(MOD_ID, "request_v4");
-    public static final ResourceLocation STATE_V4 = new ResourceLocation(MOD_ID, "state_v4");
-    public static final ResourceLocation REQUEST_V5 = new ResourceLocation(MOD_ID, "request_v5");
-    public static final ResourceLocation STATE_V5 = new ResourceLocation(MOD_ID, "state_v5");
-    public static final ResourceLocation PHOTO_REQUEST = new ResourceLocation(MOD_ID, "photo_request");
-    public static final ResourceLocation PHOTO_REPLY = new ResourceLocation(MOD_ID, "photo_reply");
+    public static final ResourceLocation REQUEST = ResourceLocation.tryParse(MOD_ID + ":" + "request_v2");
+    public static final ResourceLocation STATE = ResourceLocation.tryParse(MOD_ID + ":" + "state_v2");
+    public static final ResourceLocation REQUEST_V3 = ResourceLocation.tryParse(MOD_ID + ":" + "request_v3");
+    public static final ResourceLocation STATE_V3 = ResourceLocation.tryParse(MOD_ID + ":" + "state_v3");
+    public static final ResourceLocation REQUEST_V4 = ResourceLocation.tryParse(MOD_ID + ":" + "request_v4");
+    public static final ResourceLocation STATE_V4 = ResourceLocation.tryParse(MOD_ID + ":" + "state_v4");
+    public static final ResourceLocation REQUEST_V5 = ResourceLocation.tryParse(MOD_ID + ":" + "request_v5");
+    public static final ResourceLocation STATE_V5 = ResourceLocation.tryParse(MOD_ID + ":" + "state_v5");
+    public static final ResourceLocation PHOTO_REQUEST = ResourceLocation.tryParse(MOD_ID + ":" + "photo_request");
+    public static final ResourceLocation PHOTO_REPLY = ResourceLocation.tryParse(MOD_ID + ":" + "photo_reply");
     public static final int MAX_NAME = 32;
     public static final int MAX_MESSAGE = 400;
     public static final int MAX_CONTACTS = 100;
@@ -51,7 +51,7 @@ public final class MessengerProtocol {
             buf.writeVarInt(target);
             buf.writeUtf(value, limit(action));
             if (action == Action.SEND_PHOTO) buf.writeByteArray(photo);
-            if (replies && sendsMessage(action)) buf.writeNullable(replyTo, FriendlyByteBuf::writeUUID);
+            if (replies && sendsMessage(action)) buf.writeNullable(replyTo, (output, value) -> output.writeUUID(value));
         }
 
         public static Request read(FriendlyByteBuf buf) {
@@ -64,7 +64,7 @@ public final class MessengerProtocol {
             int target = buf.readVarInt();
             String value = buf.readUtf(limit(action));
             byte[] photo = action == Action.SEND_PHOTO ? buf.readByteArray(MessengerPhoto.MAX_BYTES) : null;
-            UUID replyTo = replies && sendsMessage(action) ? buf.readNullable(FriendlyByteBuf::readUUID) : null;
+            UUID replyTo = replies && sendsMessage(action) ? buf.readNullable(input -> input.readUUID()) : null;
             return new Request(id, action, target, value, photo, replyTo);
         }
 
@@ -126,17 +126,17 @@ public final class MessengerProtocol {
             buf.writeBoolean(outgoing);
             buf.writeUtf(!media && photo != null && text.isEmpty() ? "[Photo]" : text, MAX_MESSAGE);
             buf.writeLong(timestamp);
-            if (media) buf.writeNullable(photo, FriendlyByteBuf::writeUUID);
+            if (media) buf.writeNullable(photo, (output, value) -> output.writeUUID(value));
             if (replies) {
-                buf.writeNullable(id, FriendlyByteBuf::writeUUID);
+                buf.writeNullable(id, (output, value) -> output.writeUUID(value));
                 buf.writeNullable(reply, (out, quote) -> quote.write(out));
             }
         }
 
         private static Line read(FriendlyByteBuf buf, boolean media, boolean replies) {
             return new Line(buf.readBoolean(), buf.readUtf(MAX_MESSAGE), buf.readLong(),
-                    media ? buf.readNullable(FriendlyByteBuf::readUUID) : null,
-                    replies ? buf.readNullable(FriendlyByteBuf::readUUID) : null,
+                    media ? buf.readNullable(input -> input.readUUID()) : null,
+                    replies ? buf.readNullable(input -> input.readUUID()) : null,
                     replies ? buf.readNullable(Reply::read) : null);
         }
     }

@@ -1,9 +1,9 @@
 package com.gaigen.slatemessenger.client;
 
+import com.gaigen.slatemessenger.platform.ClientHooks;
 import com.gaigen.slatemessenger.client.mixin.PhoneTileAccess;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -16,8 +16,8 @@ import java.util.Base64;
 
 public final class LauncherBadges {
     private static final String OPEN_MODULE = "changed(\"module.open\", { app: apps[view].addon }).catch(reportFailure);";
-    private static final ResourceLocation PHONE = new ResourceLocation("slate_messenger", "textures/gui/phone.png");
-    private static final ResourceLocation MESSAGES = new ResourceLocation("slate_messenger", "textures/gui/messages.png");
+    private static final ResourceLocation PHONE = ResourceLocation.tryParse("slate_messenger" + ":" + "textures/gui/phone.png");
+    private static final ResourceLocation MESSAGES = ResourceLocation.tryParse("slate_messenger" + ":" + "textures/gui/messages.png");
     private static final int BADGE = 0xffc43d49;
     private static final int OUTLINE = 0xff242e28;
 
@@ -50,11 +50,11 @@ public final class LauncherBadges {
     }
 
     public static void registerNative() {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+        ClientHooks.afterInit((client, screen, width, height) -> {
             String name = screen.getClass().getName();
             if (!name.equals("com.retroconsolemedia.client.PhoneHomeScreen")
                     && !name.equals("com.retroconsolemedia.client.PhoneScreen")) return;
-            ScreenEvents.afterRender(screen).register((current, graphics, x, y, tickDelta) -> {
+            ClientHooks.afterRender(screen, (current, graphics, x, y, tickDelta) -> {
                 var notices = MessengerClient.notices();
                 if (notices == null) return;
                 int messages = notices.messages().stream().mapToInt(row -> row.count()).sum();

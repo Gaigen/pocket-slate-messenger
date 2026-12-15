@@ -1,5 +1,6 @@
 package com.gaigen.slatemessenger.client;
 
+import com.gaigen.slatemessenger.platform.ClientHooks;
 import com.gaigen.slatemessenger.CallProtocol;
 import com.gaigen.slatemessenger.PhoneNumber;
 import com.google.gson.JsonNull;
@@ -8,8 +9,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.retroconsolemedia.api.client.PhoneAppView;
 import com.retroconsolemedia.api.client.PhoneAppWindow.Bounds;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
@@ -211,12 +210,12 @@ public final class CallPresentation {
     }
 
     static void registerNative() {
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+        ClientHooks.afterInit((client, screen, width, height) -> {
             if (!(screen instanceof PhoneAppView.Glass glass) || screen instanceof WebMessengerScreen
                     || screen.getClass().getName().equals("com.retroconsolemedia.client.PhoneBrowserScreen")) return;
-            ScreenEvents.afterRender(screen).register((current, graphics, x, y, delta) ->
+            ClientHooks.afterRender(screen, (current, graphics, x, y, delta) ->
                     renderNative(client.font, graphics, glass.sharedGlass(), x, y));
-            ScreenMouseEvents.allowMouseClick(screen).register((current, x, y, button) ->
+            ClientHooks.allowMouseClick(screen, (current, x, y, button) ->
                     allowNativeClick(current, glass.sharedGlass(), x, y, button));
         });
     }

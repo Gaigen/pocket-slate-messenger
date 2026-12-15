@@ -11,7 +11,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.saveddata.SavedData;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -24,7 +23,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** World-wide state. Call only from the server thread. */
-final class MessengerStore extends SavedData {
+final class MessengerStore extends StoreData {
     private static final String STORAGE_NAME = "slate_messenger";
     private static final int PHOTO_MAIL_LIMIT = 48;
     private static final long SEND_DELAY_NANOS = 500_000_000L;
@@ -36,8 +35,7 @@ final class MessengerStore extends SavedData {
     private int nextNumber = numbering.firstNumber();
 
     static MessengerStore get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                MessengerStore::load, MessengerStore::new, STORAGE_NAME);
+        return getStore(server, STORAGE_NAME);
     }
 
     State apply(UUID player, Request request, long nowMillis, long nowNanos) {

@@ -1,11 +1,9 @@
 package com.gaigen.slatemessenger.client;
 
+import com.gaigen.slatemessenger.platform.ClientHooks;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.lwjgl.glfw.GLFW;
@@ -27,14 +25,14 @@ public final class LauncherMessenger {
     private LauncherMessenger() {}
 
     static void register() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+        ClientHooks.endTick(client -> {
             if (opened == null) return;
             if (client.screen != opened.owner()) close();
             else opened.session().tick();
         });
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+        ClientHooks.afterInit((client, screen, width, height) -> {
             if (screen instanceof Surface) {
-                ScreenKeyboardEvents.allowKeyPress(screen).register(LauncherMessenger::allowKey);
+                ClientHooks.allowKeyPress(screen, LauncherMessenger::allowKey);
             }
         });
     }

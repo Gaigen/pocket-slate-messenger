@@ -11,6 +11,7 @@ import com.retroconsolemedia.api.client.PhoneAppContext;
 import com.retroconsolemedia.api.client.PhoneAppView;
 import com.retroconsolemedia.api.client.PhoneAppWindow.Bounds;
 import com.retroconsolemedia.api.client.PhoneOrientation;
+import com.gaigen.slatemessenger.platform.ScreenCompat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -122,7 +123,7 @@ final class MessengerScreen extends Screen implements PhoneAppView, PhoneAppView
             var input = name != null ? name : number != null ? number : composer;
             if (input != null) {
                 setFocused(input);
-                input.moveCursorToEnd();
+                ScreenCompat.moveCursorToEnd(input);
             }
         }
     }
@@ -232,7 +233,7 @@ final class MessengerScreen extends Screen implements PhoneAppView, PhoneAppView
             value = value.substring(0, value.length() - 1);
         } else value += digit;
         number.setValue(value);
-        number.moveCursorToEnd();
+        ScreenCompat.moveCursorToEnd(number);
         status = Component.empty();
     }
 
@@ -501,7 +502,7 @@ final class MessengerScreen extends Screen implements PhoneAppView, PhoneAppView
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         var window = context.window();
-        if (window == null) renderBackground(graphics);
+        if (window == null) ScreenCompat.renderBackground(this, graphics, mouseX, mouseY, delta);
         else if (!handset.draw(graphics, width, height, delta, true)) return;
         var surface = context.theme().content();
         graphics.fill(bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), surface.background());
@@ -652,7 +653,10 @@ final class MessengerScreen extends Screen implements PhoneAppView, PhoneAppView
         return super.mouseDragged(toPanelX(x), toPanelY(y), button, dx / scale, dy / scale);
     }
 
-    @Override
+    public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        return mouseScrolled(x, y, vertical);
+    }
+
     public boolean mouseScrolled(double x, double y, double direction) {
         if (!bounds.contains(x, y) || direction == 0 || state == null) return false;
         int delta = direction > 0 ? 1 : -1;

@@ -1,0 +1,41 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.9'
+}
+version = '0.1.0'
+group = 'com.gaigen.slatemessenger'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+def sources = rootProject.file('../..')
+sourceSets.main.java.srcDirs new File(sources, 'src/main/java'), new File(sources, 'platforms/modern/java'),
+        new File(sources, 'platforms/eventbus/java'), new File(sources, 'platforms/neoforge/java')
+sourceSets.main.resources.srcDirs new File(sources, 'src/main/resources')
+sourceSets.test.java.srcDir new File(sources, 'src/test/java')
+repositories { mavenCentral() }
+
+def addonJar = { property, name, revision ->
+    def jar = providers.gradleProperty(property).map { file(it) }
+            .getOrElse(new File(sources, "local-dependencies/${name}-${revision}+1.21.1-neoforge.jar"))
+    if (!jar.isFile()) throw new GradleException("Pass -P${property}=<path to ${name} for NeoForge 1.21.1>.")
+    jar
+}
+dependencies {
+    implementation 'net.neoforged:neoforge:21.1.215'
+    compileOnly files(addonJar('phoneJar', 'pocket-slate', '0.1.0-chromium.35'),
+            addonJar('inlayJar', 'inlay-web', '0.1.0-probe.24'))
+}
+processResources {
+    exclude 'fabric.mod.json'
+    inputs.property 'version', version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+    from new File(sources, 'LICENSE')
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar { archiveFileName = "slate-messenger-${version}+1.21.1-neoforge.jar" }
+tasks.register('verifyStore', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.gaigen.slatemessenger.MessengerStoreCheck'
+}
+tasks.named('test') { enabled = false }
+tasks.named('check') { dependsOn verifyStore }

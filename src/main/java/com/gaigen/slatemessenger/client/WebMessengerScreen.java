@@ -12,6 +12,7 @@ import com.retroconsolemedia.api.client.PhoneOrientation;
 import com.retroconsoleweb.BrowserSurface;
 import com.retroconsoleweb.ChromiumRuntime;
 import net.minecraft.client.Minecraft;
+import com.gaigen.slatemessenger.platform.ScreenCompat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -171,7 +172,7 @@ final class WebMessengerScreen extends Screen implements PhoneAppView, PhoneAppV
         if (browser != null) browser.updateTexture();
         boolean ready = layoutReady && browser != null && browser.ready();
         if (context.window() == null) {
-            renderBackground(graphics);
+            ScreenCompat.renderBackground(this, graphics, mouseX, mouseY, delta);
             webFrameVisible = ready;
         } else {
             webFrameVisible = handset.draw(graphics, width, height, delta, ready);
@@ -224,7 +225,10 @@ final class WebMessengerScreen extends Screen implements PhoneAppView, PhoneAppV
         return true;
     }
 
-    @Override
+    public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        return mouseScrolled(x, y, vertical);
+    }
+
     public boolean mouseScrolled(double x, double y, double direction) {
         if (!webFrameVisible || browser == null || !bounds.contains(x, y) || direction == 0) return false;
         var scroll = new JsonObject();

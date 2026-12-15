@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /** One local ringtone with the pause baked in, stopped as soon as the call is answered or dismissed. */
 final class CallRingtone {
-    private static final ResourceLocation SOUND = new ResourceLocation("slate_messenger", "incoming_ring");
+    private static final ResourceLocation SOUND = ResourceLocation.tryParse("slate_messenger" + ":" + "incoming_ring");
     private static UUID ringing;
     private static SimpleSoundInstance instance;
 

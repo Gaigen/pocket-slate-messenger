@@ -1,0 +1,47 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+version = '0.1.0'
+group = 'com.gaigen.slatemessenger'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+def sources = rootProject.file('../..')
+minecraft { mappings channel: 'official', version: '1.20.1' }
+sourceSets.main.java.srcDirs new File(sources, 'src/main/java'), new File(sources, 'platforms/legacy/java'),
+        new File(sources, 'platforms/eventbus/java'), new File(sources, 'platforms/forge/java')
+sourceSets.main.resources.srcDirs new File(sources, 'src/main/resources')
+sourceSets.test.java.srcDir new File(sources, 'src/test/java')
+repositories { mavenCentral() }
+
+def addonJar = { property, name, revision ->
+    def jar = providers.gradleProperty(property).map { file(it) }
+            .getOrElse(new File(sources, "local-dependencies/${name}-${revision}+1.20.1-forge.jar"))
+    if (!jar.isFile()) throw new GradleException("Pass -P${property}=<path to ${name} for Forge 1.20.1>.")
+    jar
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'
+    compileOnly files(addonJar('phoneJar', 'pocket-slate', '0.1.0-chromium.35'),
+            addonJar('inlayJar', 'inlay-web', '0.1.0-probe.24'))
+}
+processResources {
+    exclude 'fabric.mod.json'
+    inputs.property 'version', version
+    filesMatching('META-INF/mods.toml') { expand version: project.version }
+    from new File(sources, 'LICENSE')
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar {
+    archiveFileName = "slate-messenger-${version}+1.20.1-forge.jar"
+    manifest.attributes('MixinConfigs': 'slate_messenger.launcher.mixins.json')
+    finalizedBy 'reobfJar'
+}
+tasks.register('verifyStore', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.gaigen.slatemessenger.MessengerStoreCheck'
+}
+tasks.named('test') { enabled = false }
+tasks.named('check') { dependsOn verifyStore }

@@ -1,52 +1,67 @@
 plugins {
-    id 'fabric-loom' version '1.7.4'
+    id 'fabric-loom'
 }
 
 version = '0.1.0'
 group = 'com.gaigen.slatemessenger'
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
-}
+
+def minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse('1.21.1')
+if (!(minecraftVersion in ['1.20.1', '1.21.1'])) throw new GradleException("Unsupported Minecraft version: $minecraftVersion")
+def modern = minecraftVersion == '1.21.1'
+def javaVersion = modern ? 21 : 17
+def fabricLoader = '0.16.14'
+def fabricApi = modern ? '0.116.12' : '0.92.2'
+java.toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+
+sourceSets.main.java.srcDirs 'platforms/fabric/java',
+        "platforms/${modern ? 'modern' : 'legacy'}/java", "platforms/fabric-${modern ? 'modern' : 'legacy'}/java"
 
 repositories {
     mavenCentral()
     maven { url = 'https://maven.fabricmc.net/' }
 }
 
-def bundledPhone = file('../../build/retroconsole-0.4.0/release-artifacts/1.20.1/pocket-slate-0.1.0-chromium.35+1.20.1-fabric.jar')
-def phoneJar = providers.gradleProperty('phoneJar').map { file(it) }.getOrElse(bundledPhone)
-if (!phoneJar.isFile()) {
-    throw new GradleException('Pass -PphoneJar=<path to the Fabric 1.20.1 Pocket Slate jar>.')
+def addonJar = { property, projectName, addonVersion ->
+    def jar = providers.gradleProperty(property).map { file(it) }
+            .getOrElse(file("local-dependencies/${projectName}-${addonVersion}+${minecraftVersion}-fabric.jar"))
+    if (!jar.isFile()) throw new GradleException("Pass -P${property}=<path to ${projectName} for Fabric ${minecraftVersion}>.")
+    return jar
 }
-def bundledInlay = file('../../build/retroconsole-0.4.0/release-artifacts/1.20.1/inlay-web-0.1.0-probe.24+1.20.1-fabric.jar')
-def inlayJar = providers.gradleProperty('inlayJar').map { file(it) }.getOrElse(bundledInlay)
-if (!inlayJar.isFile()) {
-    throw new GradleException('Pass -PinlayJar=<path to the Fabric 1.20.1 Inlay Web jar>.')
-}
+def phoneJar = addonJar('phoneJar', 'pocket-slate', '0.1.0-chromium.35')
+def inlayJar = addonJar('inlayJar', 'inlay-web', '0.1.0-probe.24')
 
 dependencies {
-    minecraft 'com.mojang:minecraft:1.20.1'
+    minecraft "com.mojang:minecraft:$minecraftVersion"
     mappings loom.officialMojangMappings()
-    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
-    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1'
-    modCompileOnly files(phoneJar)
-    modCompileOnly files(inlayJar)
+    modImplementation "net.fabricmc:fabric-loader:$fabricLoader"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:$fabricApi+$minecraftVersion"
+    modCompileOnly files(phoneJar, inlayJar)
     modLocalRuntime files(phoneJar)
 }
 
 processResources {
-    inputs.property 'version', version
-    filesMatching('fabric.mod.json') { expand version: project.version }
+    def metadata = [version: project.version, minecraft: minecraftVersion, loader: ">=$fabricLoader",
+                    javaVersion: ">=$javaVersion", fabricApi: ">=$fabricApi"]
+    inputs.properties metadata
+    filesMatching('fabric.mod.json') { expand metadata }
     from('LICENSE')
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-tasks.named('remapJar') { archiveFileName = "slate-messenger-${version}+1.20.1-fabric.jar" }
+tasks.named('remapJar') { archiveFileName = "slate-messenger-${version}+${minecraftVersion}-fabric.jar" }
 
 def releaseSources = tasks.register('releaseSources', Zip) {
     archiveClassifier = 'sources'
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from('LICENSE', 'README.md', 'build.gradle', 'settings.gradle', '.gitignore')
     into('src') { from('src') }
+    into('platforms') { from('platforms') }
+    into('ports') {
+        from('ports') {
+            exclude '**/build/**', '**/.gradle/**', '**/run/**', '**/runs/**'
+        }
+    }
+    into('gradle') { from('gradle') }
+    from('gradlew', 'gradlew.bat')
 }
 tasks.named('assemble') { dependsOn releaseSources }
 
@@ -55,4 +70,5 @@ tasks.register('verifyStore', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.gaigen.slatemessenger.MessengerStoreCheck'
 }
+tasks.named('test') { enabled = false }
 tasks.named('check') { dependsOn verifyStore }

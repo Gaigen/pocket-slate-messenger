@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.UUID;
 
 public final class NoticeProtocol {
-    public static final ResourceLocation REQUEST = new ResourceLocation(MessengerProtocol.MOD_ID, "notice_request");
-    public static final ResourceLocation UPDATE = new ResourceLocation(MessengerProtocol.MOD_ID, "notice_update");
+    public static final ResourceLocation REQUEST = ResourceLocation.tryParse(MessengerProtocol.MOD_ID + ":" + "notice_request");
+    public static final ResourceLocation UPDATE = ResourceLocation.tryParse(MessengerProtocol.MOD_ID + ":" + "notice_update");
     public static final int CALL_LIMIT = 50;
     static final int MAIL_LIMIT = 512;
 
