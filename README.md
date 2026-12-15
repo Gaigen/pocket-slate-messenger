@@ -42,7 +42,7 @@ Run from the root of this repository. For each build, pass the Pocket Slate and 
 | 1.21.1 | Fabric | `.\gradlew.bat "-PphoneJar=$phoneJar" "-PinlayJar=$inlayJar" build` | `build/libs/` |
 | 1.21.1 | NeoForge | `.\gradlew.bat -p ports/neoforge "-PphoneJar=$phoneJar" "-PinlayJar=$inlayJar" build` | `ports/neoforge/build/libs/` |
 
-Use JDK 17 and Gradle 8.8 for 1.20.1. Use JDK 21 and the included wrapper for 1.21.1. On Linux and macOS, use `./gradlew` in place of `.\gradlew.bat`. The builds run the storage, wire protocol, and voice checks. The source archive is in `build/distributions/` after a Fabric build. The source is licensed under GPL-3.0-or-later.
+Use JDK 17 and Gradle 8.8 for 1.20.1. Use JDK 21 and the included wrapper for 1.21.1. On Linux and macOS, use `sh gradlew` in place of `.\gradlew.bat`. The builds run the storage, wire protocol, and voice checks. The source archive is in `build/distributions/` after a Fabric build. The source is licensed under GPL-3.0-or-later.
 
 ## Русская версия
 

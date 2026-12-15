@@ -5,6 +5,7 @@ plugins {
 version = '0.1.0'
 group = 'com.gaigen.slatemessenger'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+subsystems.conventions.runs.shouldDefaultRunsBeCreated(false)
 
 def sources = rootProject.file('../..')
 sourceSets.main.java.srcDirs new File(sources, 'src/main/java'), new File(sources, 'platforms/modern/java'),
