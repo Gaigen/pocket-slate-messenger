@@ -8,14 +8,16 @@ Pocket Slate Messenger adds the **Phone** and **Messages** apps to Pocket Slate.
 
 ## Installation
 
-Use the same Minecraft version, mod loader, and Messenger version on the client and server. Install the matching Pocket Slate 0.1.0-chromium.35 or later on both sides.
+Use the same Minecraft version, mod loader, and Messenger version on the client and server. Install the matching Pocket Slate build on both sides.
 
 | Minecraft | Loader | Java | Loader requirements |
 |---|---|---|---|
-| 1.20.1 | Fabric | 17 | Fabric Loader 0.16.14+, Fabric API 0.92.2+ for 1.20.1 |
+| 1.20.1 | Fabric | 17 | Fabric Loader 0.16.14+, Fabric API 0.92.2+ for 1.20.1, Pocket Slate 0.1.0-chromium.35+ |
 | 1.20.1 | Forge | 17 | Forge 47.4.0+, Pocket Slate 0.1.0-chromium.36+ |
-| 1.21.1 | Fabric | 21 | Fabric Loader 0.16.14+, Fabric API 0.116.12+ for 1.21.1 |
-| 1.21.1 | NeoForge | 21 | NeoForge 21.1.215+ |
+| 1.21.1 | Fabric | 21 | Fabric Loader 0.16.14+, Fabric API 0.116.12+ for 1.21.1, Pocket Slate 0.1.0-chromium.35+ |
+| 1.21.1 | NeoForge | 21 | NeoForge 21.1.215+, Pocket Slate 0.1.0-chromium.35+ |
+
+For Forge 1.20.1, replace any older Pocket Slate JAR on both the client and server with the `0.1.0-chromium.36+1.20.1-forge` build from Pocket Slate's own release. [Download Pocket Slate](https://github.com/Gaigen/pocket-slate/releases/tag/v0.1.0-chromium.36-mc1.20.1)
 
 Install the matching Inlay Web 0.1.0-probe.24 or later with Chromium on clients for the full phone UI, photos, and voice calls. A client without Chromium can still send and receive plain text using the native Minecraft interface.
 
@@ -30,6 +32,8 @@ With menus closed, press `J` to answer, `K` to decline or hang up, and `U` to to
 ## Numbering
 
 The server creates `config/slate-messenger.json`. Set `prefix` to three digits and `firstNumber` and `lastNumber` to the seven-digit allocation range. Use `reservedNumbers` to assign a number to a player by username or UUID. Quote numbers with leading zeroes. Restart the server to apply changes. Changing the prefix preserves existing local numbers and history.
+
+The defaults are prefix `999`, range `1000000`–`9999999`, and no reservations. If the config is invalid, Messenger stops server startup and logs the file path and the reason. Fix the file and start the server again.
 
 ## Build
 
@@ -60,6 +64,8 @@ Use JDK 17 and Gradle 8.8 for 1.20.1. Use JDK 21 and the included wrapper for 1.
 
 На клиенте и сервере нужны одна версия Minecraft и Messenger, один загрузчик и Pocket Slate 0.1.0-chromium.35 или новее. Сборка для Forge 1.20.1 требует Pocket Slate 0.1.0-chromium.36 или новее. Для 1.20.1 подходят Fabric и Forge с Java 17. Для 1.21.1 подходят Fabric и NeoForge с Java 21. Минимальные версии загрузчиков и Fabric API указаны в [таблице установки](#installation). Перед обновлением сервера сохраните копию мира.
 
+Для Forge 1.20.1 скачайте `0.1.0-chromium.36+1.20.1-forge` из релиза Pocket Slate и замените старый JAR на клиенте и сервере. [Скачать Pocket Slate](https://github.com/Gaigen/pocket-slate/releases/tag/v0.1.0-chromium.36-mc1.20.1)
+
 Установите Inlay Web с Chromium у обоих игроков для полного интерфейса, фотографий и звонков. На выделенном сервере достаточно обязательных модов из предыдущего абзаца. Если Chromium недоступен, аддон открывает упрощённый интерфейс Minecraft с текстовыми сообщениями.
 
 ## Звонки
@@ -85,6 +91,8 @@ Use JDK 17 and Gradle 8.8 for 1.20.1. Use JDK 21 and the included wrapper for 1.
 ```
 
 `prefix` задаёт три цифры после плюса. Автоматические номера выдаются из указанного диапазона, с пропуском уже занятых и зарезервированных номеров. Резерв можно указать по нику Minecraft или UUID первого владельца, в том числе за пределами автоматического диапазона. Для чисел с ведущим нулём используйте строки. После изменения файла перезапустите сервер. Диапазон и резервы применяются при первой выдаче номера. Смена префикса меняет отображение уже выданных номеров, сохраняя их семизначную часть и историю.
+
+По умолчанию используется префикс `999`, диапазон `1000000`–`9999999` и пустой список резервов. Если файл настроен неверно, Messenger остановит запуск сервера и выведет в журнал путь к файлу и причину ошибки. Исправьте файл и запустите сервер снова.
 
 ## Сборка
 
