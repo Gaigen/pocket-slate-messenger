@@ -5,6 +5,7 @@ Pocket Slate Messenger adds the **Phone** and **Messages** apps to Pocket Slate.
 - Save contacts, rename them, copy phone numbers, and start a chat or call from a contact or the keypad.
 - Send text and photos from the Pocket Slate gallery. Messages sent while the recipient is offline arrive on their next login. Select a message or its reply arrow to quote it. Tapping the quote takes you back to the original message when it is still in the visible history.
 - Unread messages and missed calls have separate badges. The server stores numbers, contacts, and history with the world. The phone shows up to 48 recent messages per chat and 50 recent calls.
+- With Pocket Slate Delivery on Minecraft 1.21.1, use **Message author** on a listing to open that conversation in Messages.
 
 ## Installation
 
@@ -59,6 +60,7 @@ Use JDK 17 and Gradle 8.8 for 1.20.1. Use JDK 21 and the included wrapper for 1.
 - Плюс в строке сообщения открывает галерею Pocket Slate. Можно выбрать снимок или рисунок, просмотреть его, добавить подпись и отправить. Получатель открывает фото прямо из диалога.
 - Номер, контакты и сообщения хранятся на сервере в данных мира. Номер выдаётся при первом подключении с аддоном. Удаление контакта сохраняет диалог.
 - В текущей сборке хранятся до 512 последних сообщений на игрока, включая до 48 с фотографиями. Телефон показывает 40 последних диалогов и 48 последних сообщений выбранного диалога.
+- На Minecraft 1.21.1 кнопка «Написать автору» в объявлении Pocket Slate Delivery открывает переписку в «Сообщениях».
 
 ## Установка
 

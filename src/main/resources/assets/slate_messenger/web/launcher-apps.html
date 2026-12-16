@@ -84,7 +84,24 @@
 
   function show(entry) {
     if (active !== entry || !entry.ready || entry.frame.hasAttribute('data-active')) return;
-    entry.frame.contentWindow.dispatchEvent(new CustomEvent('slate-resume',{detail:config(entry.mode)}));
+    if (entry.thread) {
+      if (!entry.threadReady) {
+        if (entry.threadOpening) return;
+        const open = entry.frame.contentWindow.slateMessengerOpenEmbeddedThread;
+        if (!open) return;
+        entry.threadOpening = true;
+        open(config(entry.mode), entry.thread).then(() => {
+          entry.threadReady = true;
+          show(entry);
+        });
+        return;
+      }
+      window.dispatchEvent(new Event('slate-messenger-will-show'));
+      entry.wasInert = entry.underneath?.inert;
+      entry.homeWasHidden = home.hidden;
+    } else {
+      entry.frame.contentWindow.dispatchEvent(new CustomEvent('slate-resume',{detail:config(entry.mode)}));
+    }
     entry.frame.inert = false;
     entry.frame.setAttribute('data-active','');
     screen.setAttribute('data-slate-messenger-active','');
@@ -123,13 +140,11 @@
     }};
   };
 
-  window.addEventListener('slate-messenger-open',event=>{
-    const mode = modes.get(event.detail);
-    if (!mode) return;
-    event.preventDefault();
+  function openApp(mode, thread = 0) {
     close(false);
     const entry = prepare(mode);
     active = entry;
+    entry.thread = thread;
     entry.token = String(++nextToken);
     entry.focus = document.activeElement;
     entry.underneath = screen.querySelector('.phl-page:not([hidden])');
@@ -138,6 +153,19 @@
     entry.opened = query('open',{token:entry.token,mode});
     entry.opened.then(value=>{if (active === entry && !value?.error) preview={...preview,...value};});
     show(entry);
+  }
+
+  window.slateMessengerOpenThread = number => {
+    if (!Number.isInteger(number) || number <= 0 || number > 9999999) return false;
+    openApp('messages', number);
+    return true;
+  };
+
+  window.addEventListener('slate-messenger-open',event=>{
+    const mode = modes.get(event.detail);
+    if (!mode) return;
+    event.preventDefault();
+    openApp(mode);
   });
 
   window.addEventListener('phone-prepare-open',warm);

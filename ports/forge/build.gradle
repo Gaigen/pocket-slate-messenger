@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
-version = '0.1.0'
+version = '0.1.1'
 group = 'com.gaigen.slatemessenger'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 

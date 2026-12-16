@@ -1133,6 +1133,14 @@
     syncNoticesAndCalls(detail);
   });
 
+  window.slateMessengerOpenEmbeddedThread = async (config, number) => {
+    active=true;
+    applyConfig(config);
+    draw();
+    await openThread(number, app);
+    syncNoticesAndCalls(config);
+  };
+
   async function start() {
     for (let attempts=0;attempts<60;attempts++) {
       if (window.slateMessengerBridge || window.inlayQuery || window.retroConsoleQuery) break;

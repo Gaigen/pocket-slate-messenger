@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.gradle.userdev' version '7.1.9'
 }
-version = '0.1.0'
+version = '0.1.1'
 group = 'com.gaigen.slatemessenger'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 subsystems.conventions.runs.shouldDefaultRunsBeCreated(false)
