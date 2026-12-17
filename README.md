@@ -16,7 +16,7 @@ On Minecraft **1.21.1**, [Bank](https://github.com/Gaigen/pocket-slate-bank/rele
 
 ## Installation
 
-Use the same Minecraft version, mod loader and Messenger version on the client and server. Install the matching Pocket Slate build on both sides. The Messenger release download requires access to its private GitHub repository.
+Use the same Minecraft version, mod loader and Messenger version on the client and server. Install the matching Pocket Slate build on both sides.
 
 | Minecraft | Loader | Java | Minimum requirements |
 | --- | --- | --- | --- |
